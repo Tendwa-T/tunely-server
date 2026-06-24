@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS reactions (
   to_user_id UUID not null references users (id) on delete cascade,
   emoji TEXT not null,
   track_title TEXT,
-  sent_at TIMESTAMPTZ default now(),
+  sent_at TIMESTAMPTZ default now()
 );
 
 CREATE TABLE IF NOT EXISTS thumbnail_cache (
