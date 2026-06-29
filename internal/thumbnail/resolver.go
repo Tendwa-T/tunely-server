@@ -31,6 +31,7 @@ func NewResolver(db *sql.DB) *Resolver {
 // Resolve -> The meat of it: Returns cover art url from artist+album.
 // Priority: DB cache -> MusicBrainz Cover Art Archive -> Last.fm -> ""
 func (r *Resolver) Resolve(artist, album string) (string, error) {
+	fmt.Printf("[Thumbnail Resolver] Resolving thumbnail for artist: '%s', album: '%s'\n", artist, album)
 	cacheKey := artist + "::" + album
 
 	// check DB
@@ -40,25 +41,42 @@ func (r *Resolver) Resolve(artist, album string) (string, error) {
 		cacheKey,
 	).Scan(&cached)
 	if err == nil && cached != "" {
+		fmt.Printf("[Thumbnail Resolver] Cache hit: '%s' -> %s\n", cacheKey, cached)
 		return cached, nil
 	}
 
+	fmt.Printf("[Thumbnail Resolver] Cache miss for: '%s'\n", cacheKey)
+
 	// Go to MusicBrainz -> Cover Art Archive
+	fmt.Printf("[Thumbnail Resolver] Fetching from MusicBrainz Cover Art Archive...\n")
 	mbURL, err := r.musicBrainz(artist, album)
 	if err == nil && mbURL != "" {
+		fmt.Printf("[Thumbnail Resolver] MusicBrainz resolved: %s\n", mbURL)
 		r.cache(cacheKey, mbURL)
 		return mbURL, nil
+	}
+	if err != nil {
+		fmt.Printf("[Thumbnail Resolver] MusicBrainz failed: %v\n", err)
 	}
 
 	// Last.fm
 	if r.lastfmKey != "" {
+		fmt.Printf("[Thumbnail Resolver] Fetching from Last.fm...\n")
 		lfURL, err := r.lastfm(artist, album)
 		if err == nil && lfURL != "" {
+			fmt.Printf("[Thumbnail Resolver] Last.fm resolved: %s\n", lfURL)
 			r.cache(cacheKey, lfURL)
 			return lfURL, nil
 		}
+		if err != nil {
+			fmt.Printf("[Thumbnail Resolver] Last.fm failed: %v\n", err)
+		}
+	} else {
+		fmt.Printf("[Thumbnail Resolver] Last.fm API Key is not configured\n")
 	}
+
 	// Generate on the flutter side
+	fmt.Printf("[Thumbnail Resolver] Could not resolve online. Falling back to local generation.\n")
 	return "", nil
 }
 
